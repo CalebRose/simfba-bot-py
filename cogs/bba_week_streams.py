@@ -13,12 +13,12 @@ CBB_NETWORKS = [
     ("espn", "ESPN", settings.ESPN_STREAM_CHANNEL),
     ("ytv", "YTV", settings.ESPN2_STREAM_CHANNEL),
 ]
+# International isn't started here; run it on its own with /nba_streams.
 NBA_NETWORKS = [
     ("nbatv", "NBATV", settings.NBA_LIVE_STREAM_CHANNEL),
     ("tnt", "TNT", settings.TNT_STREAM_CHANNEL),
     ("prime", "Prime Time", settings.NBA_PRIME_STREAM_CHANNEL),
     ("hbo", "HBO", settings.NBA_HBO_STREAM_CHANNEL),
-    ("int", "International", settings.INT_STREAM_CHANNEL),
 ]
 
 class bba_week_streams(commands.Cog):
@@ -41,15 +41,19 @@ class bba_week_streams(commands.Cog):
         else:
             streams = [nba_stream_builder.stream_game(channels[key], key, '', '', 'nba') for key, _, _ in networks]
         results = await asyncio.gather(*streams, return_exceptions=True)
+        failed = []
         for (_, name, _), result in zip(networks, results):
             if isinstance(result, Exception):
                 print(f"{league} stream failed on {name}: {result!r}")
+                failed.append(f"{name}: {result!r}")
+        if failed and league == "NBA":
+            await interaction.followup.send("These networks hit an error while streaming:\n" + "\n".join(failed))
 
     @app_commands.command(name="cbb_streams_all", description="Start CBS, TBS, ESPN and YTV at once for the current game day")
     async def cbb_streams_all(self, interaction: discord.Interaction):
         await self.run_all(interaction, "CBB", CBB_NETWORKS)
 
-    @app_commands.command(name="nba_streams_all", description="Start NBATV, TNT, Prime Time, HBO and International at once for the current game day")
+    @app_commands.command(name="nba_streams_all", description="Start NBATV, TNT, Prime Time and HBO at once for the current game day")
     async def nba_streams_all(self, interaction: discord.Interaction):
         await self.run_all(interaction, "NBA", NBA_NETWORKS)
 
