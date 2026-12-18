@@ -11,7 +11,17 @@ import asyncio
 async def stream_game(chan, channel: str, week: str, day: str, league: str):
     day_uppercase = day.upper()
     is_pro = league == 'nba'
-    streams = StreamBasketballGames(is_pro, channel)
+    streams = False
+    for attempt in range(3):
+        # Off the event loop so a slow API call can't stall the bot or the other networks.
+        try:
+            streams = await asyncio.wait_for(asyncio.to_thread(StreamBasketballGames, is_pro, channel), timeout=120)
+        except Exception as e:
+            print(f"Could not load the {channel} stream: {e!r}")
+            streams = False
+        if streams is not False:
+            break
+        await asyncio.sleep(5)
     if streams is False:
         await chan.send("I couldn't load those games right now. Please try again later.")
         return
